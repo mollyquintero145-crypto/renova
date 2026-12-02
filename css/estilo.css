@@ -1,0 +1,382 @@
+/* CONFIGURACION GENERAL */
+* {
+    margin: 125;
+    padding: 500;
+    box-sizing: border-box;
+}
+body {
+    font-family: Arial, sans-serif;
+    background-color: #fffaf7;
+    color: #022001;
+}
+/* MENU */
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 4%;
+    background-color: white;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+.logo {
+    font-size: 30px;
+    font-weight: bold;
+    color: #000000;
+}
+.logo small {
+    display: block;
+    font-size: 11px;
+}
+nav {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+nav a {
+    text-decoration: none;
+    color: #025712;
+    font-weight: bold;
+}
+.botones a {
+    text-decoration: none;
+    padding: 12px 18px;
+    border-radius: 25px;
+}
+.btn-login {
+    border: 1px solid #138402;
+    background-color: #9befa5;
+    color: #000000;
+}
+.btn-registro {
+    border: 1px solid rgb(3, 121, 3) ;
+    background-color: #9befa5;
+    color: rgb(0, 0, 0);
+}
+/* PORTADA */
+.hero {
+    display: flex;
+    align-items: center;
+    background-color: #ffffff;
+    background-image: url("../img/fondo");
+    background-size: cover;
+    background-position: center;
+
+    min-height: 350px;
+}
+.hero-texto {
+    width: 100%;
+    padding: 45px;
+    color: #fcfffc;
+    text-shadow: 5px 5px 5px black;
+}
+.hero-texto h1 {
+    font-size: 65px;
+    margin-bottom: 10px;
+}
+.hero-texto h2 {
+    font-size: 28px;
+    margin-bottom: 20px;
+}
+.hero-texto p {
+    line-height: 1.6;
+    margin-bottom: 25px;
+}
+.hero-imagen {
+    width: 55%;
+    height: 350px;
+    
+}
+.hero-imagen img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.btn-principal {
+    display: inline-block;
+    background-color: #03793e;
+    color: white;
+    padding: 15px 25px;
+    border-radius: 30px;
+    text-decoration: none;
+}
+/* BENEFICIOS */
+.beneficios {
+    display: flex;
+    justify-content: space-around;
+    padding: 30px 15px;
+    background-color: #e9f0d9;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+.beneficios div {
+    padding: 10px;
+}
+.beneficios h3 {
+    margin-bottom: 10px;
+}
+/* MATERIALES */
+.materiales {
+    padding: 35px;
+}
+.materiales h2 {
+    margin-bottom: 25px;
+}
+.contenedor-tarjetas {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+}
+.tarjeta {
+    background-color: white;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 3px 10px #00000020;
+    padding-bottom: 20px;
+}
+.tarjeta img {
+    width: 100%;
+    height: 160px;
+    object-fit: cover;
+}
+.tarjeta h3,
+.tarjeta p {
+    margin: 12px;
+}
+.tarjeta a {
+    display: block;
+    margin: 15px;
+    padding: 10px;
+    text-align: center;
+    border: 1px solid #17633d;
+    border-radius: 25px;
+    color: #17633d;
+    text-decoration: none;
+    font-weight: bold;
+}
+/* COMO FUNCIONA */
+.funciona {
+    margin: 30px;
+    padding: 35px;
+    background-color: #e9f0d9;
+    border-radius: 25px;
+}
+.funciona h2 {
+    margin-bottom: 20px;
+}
+.funciona p {
+    margin: 15px 0;
+}
+/* PIE DE PAGINA */
+footer {
+    background-color: #06452e;
+    color: white;
+    text-align: center;
+    padding: 30px;
+}
+footer p {
+    margin-top: 12px;
+}
+/* ADAPTACION A CELULARES */
+@media (max-width: 768px) {
+    .navbar {
+        flex-direction: column;
+    }
+    nav {
+        justify-content: center;
+    }
+    .hero {
+        flex-direction: column;
+    }
+    .hero-texto,
+    .hero-imagen {
+        width: 100%;
+    }
+    .contenedor-tarjetas {
+        grid-template-columns: 1fr;
+    }
+    .beneficios {
+        flex-direction: column;
+    }
+}
+   
+
+.formulario h2 {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+.formulario label {
+    display: block;
+    margin-top: 15px;
+    font-weight: bold;
+}
+
+.formulario input,
+.formulario select,
+.formulario textarea {
+    width: 100%;
+    padding: 12px;
+    margin-top: 8px;
+    border: 1px solid #c7f3c7;
+    border-radius: 7px;
+}
+
+.formulario button {
+    width: 100%;
+    padding: 14px;
+    margin-top: 20px;
+    background-color: #17633d;
+    color: rgb(187, 242, 193);
+    border: none;
+    border-radius: 25px;
+    cursor: pointer;
+}
+
+
+//sesion y registro
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background-color: #eef7ec; /* Fondo verde claro suave de toda la página */
+    font-family: Georgia, "Times New Roman", serif;
+    color: #2f3e32;
+    min-height: 100vh;
+    padding: 30px 20px;
+}
+
+/* Cabecera superior (ReNova / lema) */
+.encabezado {
+    max-width: 920px;
+    margin: 0 auto 35px auto;
+    background-color: #d5ebd1;
+    padding: 28px 20px;
+    border-radius: 18px;
+    text-align: center;
+}
+
+.encabezado h1 {
+    color: #167a16;
+    font-size: 42px;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.encabezado p {
+    color: #233326;
+    font-size: 18px;
+    margin: 0;
+}
+
+/* Tarjeta blanca del inicio de sesión */
+.formulario {
+    background-color: #ffffff;
+    max-width: 480px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 38px 42px;
+    border-radius: 18px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+.formulario h2 {
+    text-align: center;
+    color: #167a16;
+    font-size: 28px;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.formulario p {
+    text-align: center;
+    color: #6b726c;
+    font-size: 15px;
+    margin-bottom: 24px;
+}
+
+.formulario label {
+    display: block;
+    margin-top: 16px;
+    color: #2b3a2e;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.formulario input {
+    width: 100%;
+    padding: 12px 14px;
+    margin-top: 7px;
+    border: 1px solid #cfd8cf;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 15px;
+    color: #2f3e32;
+    background-color: #ffffff;
+    outline: none;
+    transition: border-color 0.2s ease;
+}
+
+.formulario input:focus {
+    border-color: #167a16;
+}
+
+.formulario input::placeholder {
+    color: #8c968e;
+}
+
+.formulario button {
+    width: 100%;
+    padding: 13px;
+    margin-top: 24px;
+    background-color: #127812;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: bold;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.formulario button:hover {
+    background-color: #0d5e0d;
+}
+
+/* Enlaces inferiores dentro de la tarjeta */
+.formulario .enlace {
+    margin-top: 20px;
+    text-align: center;
+    font-size: 14px;
+    color: #5a665c;
+}
+
+.formulario a {
+    color: #127812;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.formulario a:hover {
+    text-decoration: underline;
+}
+
+.formulario .volver {
+    display: block;
+    text-align: center;
+    margin-top: 10px;
+    font-size: 14px;
+}
+
+/* Pie de página */
+.pie-pagina {
+    text-align: center;
+    margin-top: 36px;
+    font-size: 13px;
+    color: #6f7c71;
+}
