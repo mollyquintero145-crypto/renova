@@ -2,7 +2,7 @@ ReNova – Plataforma de Gestión de Residuos de Construcción y Demolición (RC
 
 1. Descripción del proyecto
 
-ReNova es una plataforma web desarrollada por Renux, orientada a la gestión, consulta, seguimiento y aprovechamiento de los Residuos de Construcción y Demolición (RCD) en Colombia.
+ReNova es un software, orientada a la gestión, consulta, seguimiento y aprovechamiento de los Residuos de Construcción y Demolición (RCD) en Colombia.
 
 Su propósito es facilitar la organización de la información de los residuos generados en actividades de construcción, demolición, remodelación y adecuación, promoviendo su reutilización y aprovechamiento.
 
