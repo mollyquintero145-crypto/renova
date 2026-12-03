@@ -1,0 +1,6 @@
+# Envía todas las rutas (/api/residuos, /api/residuos/5, ...) a rest.php
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ rest.php [QSA,L]
+# Para que Apache no borre el header Authorization
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

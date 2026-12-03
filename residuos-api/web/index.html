@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Residuos</title>
+<style>
+:root{--bg:#eef2ef;--ink:#000000;--mut:#c5d7d4;--line:#cbd7d2;--card:#fff;--acc:#688d87;--onacc:#fff;--tint:#e1efea;--bad:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#121a19;--ink:#e6eeec;--mut:#aae3d5;--line:#748280;--card:#1a2523;--acc:#4fc3ad;--onacc:#08201c;--tint:#80908d;--bad:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",sans-serif}
+header{display:flex;flex-wrap:wrap;gap:.75rem 1.5rem;align-items:center;justify-content:space-between;padding:1rem clamp(1rem,4vw,2.5rem);border-bottom:2px solid var(--ink)}
+h1{margin:0;font-size:1.6rem;letter-spacing:-.02em}
+#sesion{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+nav{display:flex;gap:.25rem;padding:.5rem clamp(1rem,4vw,2.5rem) 0;border-bottom:1px solid var(--line)}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:.6rem .9rem;font:inherit;color:var(--mut);cursor:pointer}
+nav button.on{color:var(--ink);border-color:var(--acc);font-weight:600}
+main{padding:1.25rem clamp(1rem,4vw,2.5rem) 3rem;max-width:72rem}
+button{font:inherit;cursor:pointer;border-radius:6px;padding:.45rem .9rem;border:1px solid var(--ink);background:var(--card);color:var(--ink)}
+button.pri{background:var(--acc);color:var(--onacc);border-color:var(--acc);font-weight:600}
+button.link{border:0;background:none;padding:.2rem .4rem;color:var(--acc);text-decoration:underline}
+button.link.bad{color:var(--bad)}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.barra{display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-end;margin-bottom:1rem}
+.barra .pri{margin-left:auto}
+label{display:grid;gap:.25rem;font-size:.9rem;color:var(--mut)}
+select,input,textarea{font:inherit;padding:.45rem .6rem;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);width:100%}
+.tabla{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;min-width:42rem}
+th,td{text-align:left;padding:.65rem .8rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.85rem;color:var(--mut);font-weight:600}
+tr:last-child td{border-bottom:0}
+td small{display:block;color:var(--mut)}
+.badge{display:inline-block;padding:.1rem .6rem;border-radius:99px;background:var(--tint);font-size:.85rem}
+.badge.disponible,.badge.aprobada,.badge.completada{background:var(--acc);color:var(--onacc)}
+.vacio{padding:2rem 0;color:var(--mut)}
+.err{color:var(--bad)}
+.rep{display:grid;grid-template-columns:10rem 1fr;gap:.4rem .8rem;align-items:center;max-width:40rem}
+.rep i{display:block;height:1.1rem;background:var(--acc);border-radius:3px}
+dialog{border:2px solid var(--ink);border-radius:10px;padding:1.25rem;width:min(28rem,92vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h2{margin:0 0 .75rem;font-size:1.2rem}
+dialog form{display:grid;gap:.75rem}
+.fila{display:flex;gap:.5rem;justify-content:flex-end}
+#toast{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:.6rem 1rem;border-radius:8px;display:none}
+</style>
+</head>
+<body>
+<header><h1>Residuos</h1><div id="sesion"></div></header>
+<nav id="tabs"></nav>
+<main id="main"></main>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+
+<script>
+// Ruta de la API. Si esta página está en residuos-api/web/, "../api" funciona sin CORS.
+// Si la pones en otro servidor, usa la URL completa: "http://localhost/residuos-api/api"
+const API = "../api";
+// Ids según el orden de inserción en database.sql
+const CATS = {1:"Plástico",2:"Vidrio",3:"Papel y cartón",4:"Metal",5:"Orgánico",6:"Electrónico"};
+const EST_RES = {disponible:"Disponible",solicitado:"Solicitado",recogido:"Recogido"};
+const EST_SOL = {pendiente:"Pendiente",aprobada:"Aprobada",rechazada:"Rechazada",completada:"Completada"};
+
+const $ = s => document.querySelector(s);
+const e = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const opts = (o, sel, todas) => (todas ? `<option value="">${todas}</option>` : "") +
+  Object.entries(o).map(([k,v]) => `<option value="${k}"${k==sel?" selected":""}>${v}</option>`).join("");
+const badge = t => `<span class="badge ${e(t)}">${e(EST_RES[t]||EST_SOL[t]||t)}</span>`;
+const limpio = o => Object.fromEntries(Object.entries(o).map(([k,v]) => [k, v === "" ? null : v]));
+
+let S = null;
+try { S = JSON.parse(localStorage.getItem("sesion")); } catch {}
+let vista = "residuos", R = [];
+const F = {categoria:"", estado:""};
+const esAdmin = () => S?.usuario.tipo_usuario === "admin";
+
+function aviso(t) {
+  const el = $("#toast"); el.textContent = t; el.style.display = "block";
+  clearTimeout(aviso.t); aviso.t = setTimeout(() => el.style.display = "none", 3000);
+}
+
+async function api(ruta, {method = "GET", body} = {}) {
+  const h = {"Content-Type": "application/json"};
+  if (S) h.Authorization = "Bearer " + S.token;
+  let r;
+  try { r = await fetch(API + ruta, {method, headers: h, body: body ? JSON.stringify(body) : undefined}); }
+  catch { throw new Error("No se pudo conectar con la API. Revisa que Apache y MySQL estén encendidos."); }
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401 && S && ruta !== "/login") { salir(); throw new Error("Tu sesión expiró. Inicia sesión de nuevo."); }
+  if (!r.ok) throw new Error(d.error || "Error " + r.status);
+  return d;
+}
+
+function dialogo(titulo, html, fn, ok = "Guardar") {
+  const d = $("#dlg");
+  d.innerHTML = `<form><h2>${titulo}</h2>${html}<p class="err" id="derr"></p>
+    <div class="fila"><button type="button" id="dcan">Cancelar</button><button class="pri">${ok}</button></div></form>`;
+  $("#dcan").onclick = () => d.close();
+  d.querySelector("form").onsubmit = async ev => {
+    ev.preventDefault();
+    try { await fn(limpio(Object.fromEntries(new FormData(ev.target)))); d.close(); }
+    catch (x) { $("#derr").textContent = x.message; }
+  };
+  d.showModal();
+}
+const campo = (n, l, v = "", t = "text", extra = "") =>
+  `<label>${l}<input name="${n}" type="${t}" value="${e(v)}" ${extra}></label>`;
+
+// ---------- sesión ----------
+function guardar(d) { S = d; localStorage.setItem("sesion", JSON.stringify(d)); }
+function salir() { S = null; localStorage.removeItem("sesion"); vista = "residuos"; cargar(); }
+
+async function iniciar(datos) {
+  guardar(await api("/login", {method: "POST", body: datos}));
+  aviso("Sesión iniciada"); cargar();
+}
+const abrirLogin = () => dialogo("Iniciar sesión",
+  campo("correo","Correo","","email","required autocomplete=username") + campo("contrasena","Contraseña","","password","required autocomplete=current-password"),
+  iniciar, "Entrar");
+const abrirRegistro = () => dialogo("Crear cuenta",
+  campo("nombre","Nombre","","text","required") + campo("correo","Correo","","email","required") +
+  campo("contrasena","Contraseña (mínimo 6 caracteres)","","password","required minlength=6 autocomplete=new-password"),
+  async d => { await api("/registro", {method: "POST", body: d}); await iniciar(d); }, "Crear cuenta");
+
+// ---------- residuos ----------
+function formResiduo(r) {
+  const n = !r;
+  dialogo(n ? "Publicar residuo" : "Editar residuo",
+    campo("nombre","Nombre",r?.nombre,"text","required") +
+    `<label>Descripción<textarea name="descripcion" rows="2">${e(r?.descripcion)}</textarea></label>` +
+    campo("cantidad","Cantidad",r?.cantidad,"number","required min=0 step=0.01") +
+    campo("unidad_medida","Unidad de medida",r?.unidad_medida || "kg") +
+    campo("ubicacion","Ubicación",r?.ubicacion) +
+    `<label>Categoría<select name="id_categoria">${opts(CATS, r?.id_categoria, "Sin categoría")}</select></label>` +
+    (n ? "" : `<label>Estado<select name="estado">${opts(EST_RES, r.estado)}</select></label>`),
+    async d => {
+      d.cantidad = Number(d.cantidad);
+      await api("/residuos" + (n ? "" : "/" + r.id_residuo), {method: n ? "POST" : "PUT", body: d});
+      aviso(n ? "Residuo publicado" : "Residuo actualizado"); cargar();
+    });
+}
+function formSolicitud(r) {
+  dialogo("Solicitar " + e(r.nombre),
+    campo("fecha_recoleccion","Fecha de recolección","","date") + campo("ubicacion","Ubicación de recolección",r.ubicacion),
+    async d => {
+      await api("/solicitudes", {method: "POST", body: {...d, id_residuo: r.id_residuo}});
+      aviso("Solicitud enviada"); cargar();
+    }, "Enviar solicitud");
+}
+
+const vistas = {
+  async residuos(m) {
+    const q = new URLSearchParams(Object.entries(F).filter(([,v]) => v)).toString();
+    R = await api("/residuos" + (q ? "?" + q : ""));
+    const filas = R.map(r => {
+      const mio = S && (r.id_usuario == S.usuario.id_usuario || esAdmin());
+      const acc = (S && r.estado === "disponible" && r.id_usuario != S.usuario.id_usuario
+          ? `<button class="link" data-a="solicitar" data-id="${r.id_residuo}">Solicitar</button>` : "") +
+        (mio ? `<button class="link" data-a="editar" data-id="${r.id_residuo}">Editar</button>
+                <button class="link bad" data-a="borrar" data-id="${r.id_residuo}">Eliminar</button>` : "");
+      return `<tr><td><b>${e(r.nombre)}</b><small>${e(r.descripcion)}</small></td><td>${e(r.categoria || "—")}</td>
+        <td>${e(r.cantidad)} ${e(r.unidad_medida)}</td><td>${e(r.ubicacion || "—")}</td><td>${badge(r.estado)}</td><td>${acc}</td></tr>`;
+    }).join("");
+    m.innerHTML = `<div class="barra">
+      <label>Categoría<select data-f="categoria">${opts(CATS, F.categoria, "Todas")}</select></label>
+      <label>Estado<select data-f="estado">${opts(EST_RES, F.estado, "Todos")}</select></label>
+      ${S ? '<button class="pri" data-a="nuevo">Publicar residuo</button>' : ""}</div>` +
+      (R.length ? `<div class="tabla"><table><thead><tr><th>Residuo</th><th>Categoría</th><th>Cantidad</th><th>Ubicación</th><th>Estado</th><th></th></tr></thead><tbody>${filas}</tbody></table></div>`
+        : `<p class="vacio">No hay residuos con esos filtros. Cambia el filtro${S ? " o publica uno" : ""}.</p>`);
+  },
+  async solicitudes(m) {
+    const L = await api("/solicitudes");
+    if (!L.length) { m.innerHTML = '<p class="vacio">Aún no hay solicitudes. Solicita un residuo desde la pestaña Residuos.</p>'; return; }
+    m.innerHTML = `<div class="tabla"><table><thead><tr><th>Residuo</th>${esAdmin() ? "<th>Usuario</th>" : ""}<th>Recolección</th><th>Ubicación</th><th>Estado</th><th></th></tr></thead><tbody>` +
+      L.map(s => `<tr><td>${e(s.residuo)}</td>${esAdmin() ? `<td>#${e(s.id_usuario)}</td>` : ""}<td>${e(s.fecha_recoleccion || "—")}</td><td>${e(s.ubicacion || "—")}</td>
+        <td>${esAdmin() ? `<select data-sol="${s.id_solicitud}">${opts(EST_SOL, s.estado)}</select>` : badge(s.estado)}</td>
+        <td><button class="link bad" data-a="borrarSol" data-id="${s.id_solicitud}">Eliminar</button></td></tr>`).join("") + "</tbody></table></div>";
+  },
+  async reporte(m) {
+    const L = await api("/reportes/residuos-por-categoria");
+    const max = Math.max(1, ...L.map(x => +x.total_residuos));
+    m.innerHTML = "<h2>Residuos por categoría</h2><div class='rep'>" + L.map(x =>
+      `<span>${e(x.categoria)}</span><span><i style="width:${100 * x.total_residuos / max}%"></i>${e(x.total_residuos)} residuos · ${e(x.cantidad_total)} en total</span>`).join("") + "</div>";
+  }
+};
+
+// ---------- pantalla ----------
+function pintarSesion() {
+  $("#sesion").innerHTML = S
+    ? `<span>${e(S.usuario.nombre)}${esAdmin() ? " (admin)" : ""}</span><button data-a="salir">Cerrar sesión</button>`
+    : `<button data-a="login">Iniciar sesión</button><button class="pri" data-a="registro">Crear cuenta</button>`;
+  const t = [["residuos","Residuos"]];
+  if (S) t.push(["solicitudes", esAdmin() ? "Solicitudes" : "Mis solicitudes"]);
+  if (esAdmin()) t.push(["reporte","Reporte"]);
+  if (!t.some(x => x[0] === vista)) vista = "residuos";
+  $("#tabs").innerHTML = t.map(([k,l]) => `<button data-a="ir" data-id="${k}" class="${k === vista ? "on" : ""}">${l}</button>`).join("");
+}
+async function cargar() {
+  pintarSesion();
+  const m = $("#main"); m.innerHTML = '<p class="vacio">Cargando…</p>';
+  try { await vistas[vista](m); }
+  catch (x) { m.innerHTML = `<p class="vacio err">${e(x.message)}</p><button data-a="recargar">Reintentar</button>`; }
+}
+
+const acciones = {
+  login: abrirLogin, registro: abrirRegistro, salir, recargar: cargar,
+  ir: v => { vista = v; cargar(); },
+  nuevo: () => formResiduo(),
+  editar: id => formResiduo(R.find(r => r.id_residuo == id)),
+  solicitar: id => formSolicitud(R.find(r => r.id_residuo == id)),
+  async borrar(id) {
+    if (!confirm("¿Eliminar este residuo? También se eliminan sus solicitudes.")) return;
+    try { await api("/residuos/" + id, {method: "DELETE"}); aviso("Residuo eliminado"); cargar(); } catch (x) { aviso(x.message); }
+  },
+  async borrarSol(id) {
+    if (!confirm("¿Eliminar esta solicitud?")) return;
+    try { await api("/solicitudes/" + id, {method: "DELETE"}); aviso("Solicitud eliminada"); cargar(); } catch (x) { aviso(x.message); }
+  }
+};
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("[data-a]");
+  if (b) acciones[b.dataset.a](b.dataset.id);
+});
+document.addEventListener("change", async ev => {
+  const t = ev.target;
+  if (t.dataset.f) { F[t.dataset.f] = t.value; cargar(); }
+  if (t.dataset.sol) {
+    try { await api("/solicitudes/" + t.dataset.sol, {method: "PUT", body: {estado: t.value}}); aviso("Estado actualizado"); }
+    catch (x) { aviso(x.message); cargar(); }
+  }
+});
+cargar();
+</script>
+</body>
+</html>
